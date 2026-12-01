@@ -94,7 +94,7 @@ Then:
    turn on Stenographer in System Settings › Privacy & Security › Accessibility. A green tick
    shows for each permission that you give. When both have a tick, you can close the window.
 
-   <img src="docs/settings-window.png" width="542" alt="The settings window with General, Permissions and Dictionary in the sidebar. Permissions is selected. The microphone and Accessibility have green ticks.">
+   <img src="docs/settings-window.png" width="500" alt="The settings window with the tabs General, Permissions and Dictionary at the top. Permissions is selected. The microphone and Accessibility each have an Allow button.">
 
 3. Wait until the menu says **Hold right ⌥ to dictate**. Until then it says **Getting the speech
    model ready…** with a percentage. The first time, the model must download, and this can take

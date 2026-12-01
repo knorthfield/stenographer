@@ -1,10 +1,8 @@
 import AppKit
 import SwiftUI
 
-enum SettingsPane: String, CaseIterable, Identifiable {
+enum SettingsPane: CaseIterable {
     case general, permissions, dictionary
-
-    var id: Self { self }
 
     var title: String {
         switch self {
@@ -23,77 +21,53 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     }
 }
 
-@MainActor
-@Observable
-private final class SettingsSelection {
-    var pane = SettingsPane.general
-}
-
 /// The window with all the options: open at login, the permissions and the dictionary.
 @MainActor
 final class SettingsWindow {
     private let window: NSWindow
+    private let tabs = NSTabViewController()
     private let dictation: Dictation
-    private let selection = SettingsSelection()
 
     init(dictation: Dictation) {
         self.dictation = dictation
-        window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 640, height: 420),
-            styleMask: [.titled, .closable, .fullSizeContentView],
-            backing: .buffered,
-            defer: true
-        )
-        window.title = "Stenographer Settings"
+        tabs.tabStyle = .toolbar
+        window = NSWindow(contentViewController: tabs)
+        window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
-        let view = SettingsView(dictation: dictation, selection: selection) { [weak self] in self?.updateLevel() }
-        let hostingController = NSHostingController(rootView: view)
-        // Let the split view put its toolbar and title in the window.
-        hostingController.sceneBridgingOptions = .all
-        window.contentViewController = hostingController
-        // The hosting controller has no size before the first layout, and then `center()` puts the window in a corner.
-        window.setContentSize(NSSize(width: 640, height: 420))
+        for pane in SettingsPane.allCases {
+            tabs.addTabViewItem(tab(for: pane))
+        }
     }
 
     func show(_ pane: SettingsPane? = nil) {
-        if let pane { selection.pane = pane }
+        if let pane { tabs.selectedTabViewItemIndex = SettingsPane.allCases.firstIndex(of: pane)! }
         if !window.isVisible { window.center() }
         updateLevel()
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }
 
+    private func tab(for pane: SettingsPane) -> NSTabViewItem {
+        let view = Group {
+            switch pane {
+            case .general: GeneralPane(dictation: dictation)
+            case .permissions: PermissionsPane(dictation: dictation)
+            case .dictionary: DictionaryPane()
+            }
+        }
+        .onChange(of: dictation.hasAllPermissions) { [weak self] in self?.updateLevel() }
+        let controller = NSHostingController(rootView: view)
+        controller.sizingOptions = .preferredContentSize
+        controller.title = pane.title
+        let item = NSTabViewItem(viewController: controller)
+        item.image = NSImage(systemSymbolName: pane.symbolName, accessibilityDescription: pane.title)
+        return item
+    }
+
     /// Stay above other apps' windows while a permission is missing, because the user opens
     /// System Settings while this window is open.
     private func updateLevel() {
         window.level = dictation.hasAllPermissions ? .normal : .floating
-    }
-}
-
-private struct SettingsView: View {
-    let dictation: Dictation
-    @Bindable var selection: SettingsSelection
-    let permissionsChanged: () -> Void
-
-    var body: some View {
-        NavigationSplitView {
-            List(SettingsPane.allCases, selection: $selection.pane) { pane in
-                Label(pane.title, systemImage: pane.symbolName)
-            }
-            .navigationSplitViewColumnWidth(180)
-            .toolbar(removing: .sidebarToggle)
-        } detail: {
-            Group {
-                switch selection.pane {
-                case .general: GeneralPane(dictation: dictation)
-                case .permissions: PermissionsPane(dictation: dictation)
-                case .dictionary: DictionaryPane()
-                }
-            }
-            .navigationTitle(selection.pane.title)
-        }
-        .frame(width: 640, height: 420)
-        .onChange(of: dictation.hasAllPermissions) { permissionsChanged() }
     }
 }
 
@@ -110,6 +84,9 @@ private struct GeneralPane: View {
             }
         }
         .formStyle(.grouped)
+        .scrollDisabled(true)
+        .frame(width: 500)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -137,6 +114,9 @@ private struct PermissionsPane: View {
             }
         }
         .formStyle(.grouped)
+        .scrollDisabled(true)
+        .frame(width: 500)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -209,6 +189,10 @@ private struct DictionaryPane: View {
             }
         }
         .formStyle(.grouped)
+        // The list of words can be long: the form scrolls when it is higher than this.
+        .frame(width: 500)
+        .frame(maxHeight: 400)
+        .fixedSize(horizontal: false, vertical: true)
         .textFieldStyle(.roundedBorder)
         .onChange(of: entries) { _, entries in PersonalDictionary.save(entries) }
     }
