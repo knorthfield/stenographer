@@ -83,8 +83,6 @@ private struct GeneralPane: View {
                 Picker("Model", selection: Binding(get: { dictation.speechModel }, set: dictation.select)) {
                     ForEach(SpeechModel.allCases) { Text($0.title) }
                 }
-                // One model loads at a time.
-                .disabled(dictation.modelProgress != nil || dictation.isDictating)
                 ModelStatus(dictation: dictation)
                 if let seconds = dictation.lastTranscriptionSeconds {
                     Text("Last transcription: \(seconds.formatted(.number.precision(.fractionLength(2)))) s")

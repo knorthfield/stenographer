@@ -26,7 +26,10 @@ final class Dictation {
     @ObservationIgnored private var recordingStartedAt = Date.distantPast
     @ObservationIgnored private let key = RightOptionKey()
     @ObservationIgnored private let recorder = Recorder()
-    @ObservationIgnored private let transcriber = Transcriber()
+    @ObservationIgnored private var transcriber = Transcriber()
+    /// The transcriber of the last `loadModel` call. A load that is not the last one is ignored,
+    /// so the user can select a different model while one loads.
+    @ObservationIgnored private var loadingTranscriber: Transcriber?
     @ObservationIgnored private let cleanup = Cleanup()
     @ObservationIgnored private var screenText: Task<String?, Never>?
     @ObservationIgnored private let spectrum = Spectrum()
@@ -82,15 +85,21 @@ final class Dictation {
 
     func loadModel() {
         modelState = .loading(0)
+        let loading = Transcriber()
+        loadingTranscriber = loading
         Task {
             do {
-                try await transcriber.load(speechModel) { fraction in
+                try await loading.load(speechModel) { fraction in
                     Task { @MainActor [weak self] in
-                        if case .loading = self?.modelState { self?.modelState = .loading(fraction) }
+                        guard let self, loadingTranscriber === loading else { return }
+                        if case .loading = modelState { modelState = .loading(fraction) }
                     }
                 }
+                guard loadingTranscriber === loading else { return }
+                transcriber = loading
                 modelState = .ready
             } catch {
+                guard loadingTranscriber === loading else { return }
                 modelState = .failed(error.localizedDescription)
             }
         }
