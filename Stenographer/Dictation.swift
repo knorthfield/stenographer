@@ -192,9 +192,10 @@ final class Dictation {
         bubble.hide()
     }
 
-    /// Removes fillers, writes numbers with digits and trims the text. Nil if nothing is left.
+    /// Removes fillers, writes numbers with digits, corrects "etc." and "for example", and trims
+    /// the text. Nil if nothing is left.
     nonisolated static func ruleCleaned(_ text: String) -> String? {
-        let cleaned = NumberFormatting.writtenNumbers(removingFillers(text))
+        let cleaned = Abbreviations.corrected(NumberFormatting.writtenNumbers(removingFillers(text)))
         let trimmed = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
     }
