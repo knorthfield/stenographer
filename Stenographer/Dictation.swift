@@ -17,6 +17,9 @@ final class Dictation {
     private(set) var hasMicrophone = Permissions.hasMicrophone
     private(set) var hasAccessibility = Permissions.hasAccessibility
     private(set) var lastError: String?
+    private(set) var speechModel = SpeechModel.stored
+    /// How long the model took for the last dictation, to compare the models.
+    private(set) var lastTranscriptionSeconds: Double?
     private var modelState = ModelState.loading(0)
 
     @ObservationIgnored private var stage = Stage.idle
@@ -70,11 +73,18 @@ final class Dictation {
         watchPermissions()
     }
 
+    func select(_ model: SpeechModel) {
+        SpeechModel.stored = model
+        speechModel = model
+        lastTranscriptionSeconds = nil
+        loadModel()
+    }
+
     func loadModel() {
         modelState = .loading(0)
         Task {
             do {
-                try await transcriber.load { fraction in
+                try await transcriber.load(speechModel) { fraction in
                     Task { @MainActor [weak self] in
                         if case .loading = self?.modelState { self?.modelState = .loading(fraction) }
                     }
@@ -146,7 +156,9 @@ final class Dictation {
                 bubble.hide()
             }
             do {
+                let started = Date.now
                 let text = try await transcriber.transcribe(samples)
+                lastTranscriptionSeconds = Date.now.timeIntervalSince(started)
                 lastError = nil
                 guard let ruleCleaned = Self.ruleCleaned(text) else {
                     cleanup.discard()

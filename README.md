@@ -10,6 +10,10 @@ pasted into the app you are using.
 - Speech recognition runs on your Mac with Parakeet TDT 0.6B v3 (25 European languages, see
   below). The app downloads the model (about 480 MB) the first time it starts. Your speech does
   not go to the internet.
+- For now, **Settings › General** has a **Model** menu to compare speech models: Parakeet v3 (the
+  default), Parakeet Ultra, Cohere Transcribe 2.0 Nano (14 languages) and Apple's on-device model
+  (the language of your Mac only). Each model downloads the first time you select it. The time
+  of the last transcription shows below the menu.
 - While you hold right Option, a small glass bubble shows at the bottom of the screen with a
   waveform and a red dot. When you release, a spinner shows until the text is pasted.
 - Stenographer removes filler sounds such as "um", "uh", "erm" and "hmm". It does not remove
